@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>CAPM翻訳</title>
+
+<!-- ===== iOSホーム画面追加用メタタグ ===== -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CAPM翻訳">
+<meta name="theme-color" content="#16213E">
+<meta name="mobile-web-app-capable" content="yes">
+<!-- apple-touch-icon と manifest は起動時にJSで動的生成して差し込みます -->
+
+<style>
+  :root{
+    --navy-950:#0E1730;
+    --navy-900:#16213E;
+    --navy-800:#1F2E52;
+    --navy-700:#2C3E6B;
+    --paper:#F5F3EE;
+    --paper-dim:#EAE7DE;
+    --ink:#1B1D22;
+    --ink-dim:#6B6F7A;
+    --amber:#D9A441;
+    --amber-dim:#F0DDB0;
+    --teal:#3E7C77;
+    --red:#B4443B;
+    --line:#DAD6C9;
+    --radius:14px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior-y:none;
+  }
+  #app{
+    display:flex;
+    flex-direction:column;
+    height:100dvh;
+  }
+
+  /* ---------- ヘッダー ---------- */
+  header.top{
+    padding: calc(var(--safe-top) + 14px) 20px 14px;
+    background:var(--navy-900);
+    color:#fff;
+    flex-shrink:0;
+  }
+  header.top .brand{
+    display:flex; align-items:baseline; gap:8px;
+  }
+  header.top .brand .mark{
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight:700;
+    font-size:20px;
+    color:var(--amber);
+    letter-spacing:0.5px;
+  }
+  header.top .brand .sub{
+    font-size:12px;
+    color:#9AA5C2;
+    letter-spacing:1px;
+  }
+  header.top h1{
+    margin:4px 0 0;
+    font-size:19px;
+    font-weight:600;
+  }
+
+  /* ---------- メイン領域 ---------- */
+  main{
+    flex:1;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    padding:18px 16px calc(96px + var(--safe-bottom));
+  }
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .card h2{
+    margin:0 0 10px;
+    font-size:14px;
+    letter-spacing:0.5px;
+    color:var(--ink-dim);
+    text-transform:uppercase;
+    font-weight:700;
+  }
+
+  /* ---------- ボタン類 ---------- */
+  button{
+    font-family:inherit;
+    border:none;
+    cursor:pointer;
+  }
+  .btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%;
+    padding:14px;
+    border-radius:12px;
+    font-size:16px;
+    font-weight:600;
+  }
+  .btn-primary{ background:var(--navy-900); color:#fff; }
+  .btn-primary:disabled{ background:#B9BCC4; }
+  .btn-amber{ background:var(--amber); color:var(--navy-950); }
+  .btn-outline{ background:transparent; color:var(--navy-900); border:1.5px solid var(--navy-800); }
+  .btn-ghost{ background:var(--paper-dim); color:var(--ink); }
+  .btn-danger{ background:transparent; color:var(--red); }
+  .btn-sm{ padding:8px 12px; font-size:13px; border-radius:9px; width:auto; }
+  .row-btns{ display:flex; gap:10px; }
+  .row-btns > *{ flex:1; }
+
+  input[type=file]{ display:none; }
+
+  /* ---------- 画像プレビュー ---------- */
+  .preview-wrap{
+    margin-top:12px;
+    border-radius:12px;
+    overflow:hidden;
+    border:1px solid var(--line);
+    max-height:240px;
+    display:flex;
+    justify-content:center;
+    background:var(--paper-dim);
+  }
+  .preview-wrap img{ max-width:100%; max-height:240px; object-fit:contain; }
+
+  /* ---------- 進捗 ---------- */
+  .progress-line{
+    display:flex; align-items:center; gap:10px;
+    font-size:14px; color:var(--ink-dim);
+    margin-top:12px;
+  }
+  .spinner{
+    width:16px; height:16px;
+    border-radius:50%;
+    border:2.5px solid var(--paper-dim);
+    border-top-color:var(--navy-900);
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg);} }
+
+  .error-box{
+    margin-top:12px;
+    padding:12px;
+    background:#FBEAE8;
+    border:1px solid #E7B9B4;
+    color:var(--red);
+    border-radius:10px;
+    font-size:13px;
+  }
+
+  /* ---------- セグメントコントロール ---------- */
+  .segmented{
+    display:flex;
+    background:var(--paper-dim);
+    border-radius:10px;
+    padding:3px;
+    gap:3px;
+    margin-bottom:14px;
+  }
+  .segmented button{
+    flex:1;
+    padding:9px 4px;
+    font-size:13px;
+    font-weight:600;
+    border-radius:8px;
+    background:transparent;
+    color:var(--ink-dim);
+  }
+  .segmented button.active{
+    background:#fff;
+    color:var(--navy-900);
+    box-shadow:0 1px 3px rgba(0,0,0,0.12);
+  }
+
+  /* ---------- 問題表示 ---------- */
+  .q-block{ margin-bottom:12px; }
+  .q-en{ font-size:15px; line-height:1.6; }
+  .q-jp{ font-size:15px; line-height:1.7; color:var(--navy-800); margin-top:8px; }
+  .q-block .div{ height:1px; background:var(--line); margin:10px 0; }
+
+  .term{
+    color:var(--teal);
+    border-bottom:1.5px dotted var(--teal);
+    cursor:pointer;
+  }
+
+  .choice{
+    padding:10px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .choice:last-child{ border-bottom:none; }
+  .choice .label{
+    font-weight:700;
+    color:var(--ink-dim);
+    margin-right:6px;
+  }
+
+  textarea, input[type=text], input[type=password]{
+    width:100%;
+    padding:11px 12px;
+    border:1px solid var(--line);
+    border-radius:9px;
+    font-size:15px;
+    font-family:inherit;
+    background:#fff;
+    color:var(--ink);
+  }
+  textarea{ resize:vertical; min-height:70px; }
+
+  /* ---------- OCR編集 ---------- */
+  details.ocr-editor{ margin-top:12px; }
+  details.ocr-editor summary{
+    font-size:13.5px;
+    color:var(--navy-800);
+    font-weight:600;
+    cursor:pointer;
+    padding:6px 0;
+  }
+  details.ocr-editor textarea{ margin-top:8px; margin-bottom:8px; }
+
+  /* ---------- 履歴 ---------- */
+  .hist-item{
+    display:flex; flex-direction:column; gap:4px;
+    padding:13px 4px;
+    border-bottom:1px solid var(--line);
+  }
+  .hist-item .meta{
+    display:flex; align-items:center; gap:6px;
+    font-size:11.5px; color:var(--ink-dim);
+  }
+  .hist-item .jp{ font-size:14.5px; }
+  .hist-empty{
+    text-align:center; color:var(--ink-dim); padding:60px 20px; font-size:14px;
+  }
+  .icon-star{ color:var(--amber); }
+  .icon-x{ color:var(--red); }
+
+  /* ---------- 設定 ---------- */
+  .field-label{ font-size:12.5px; color:var(--ink-dim); margin-bottom:6px; font-weight:600; }
+  .foot-note{ font-size:12px; color:var(--ink-dim); margin-top:8px; line-height:1.6; }
+  .glossary-row{ padding:10px 0; border-bottom:1px solid var(--line); }
+  .glossary-row:last-child{ border-bottom:none; }
+  .glossary-row .en{ font-weight:700; }
+  .glossary-row .jp{ color:var(--teal); margin-left:6px; }
+  .glossary-row .note{ font-size:12px; color:var(--ink-dim); margin-top:2px; }
+
+  /* ---------- タブバー ---------- */
+  nav.tabbar{
+    position:fixed; left:0; right:0; bottom:0;
+    display:flex;
+    background:rgba(255,255,255,0.96);
+    backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);
+    padding-bottom:var(--safe-bottom);
+  }
+  nav.tabbar button{
+    flex:1;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    padding:9px 0 8px;
+    background:transparent;
+    color:var(--ink-dim);
+    font-size:11px;
+    font-weight:600;
+  }
+  nav.tabbar button.active{ color:var(--navy-900); }
+  nav.tabbar svg{ width:22px; height:22px; }
+
+  /* ---------- モーダル ---------- */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(15,20,35,0.45);
+    display:none; align-items:flex-end; justify-content:center;
+    z-index:50;
+  }
+  .modal-backdrop.show{ display:flex; }
+  .modal-sheet{
+    background:#fff;
+    width:100%;
+    max-width:520px;
+    border-radius:18px 18px 0 0;
+    padding:22px 20px calc(24px + var(--safe-bottom));
+    max-height:80vh;
+    overflow-y:auto;
+  }
+  .modal-sheet h3{ margin:0 0 6px; font-size:18px; }
+  .modal-sheet .jp{ color:var(--teal); font-size:15px; margin-bottom:10px; }
+  .modal-sheet .note{ color:var(--ink-dim); font-size:14px; line-height:1.6; }
+  .modal-close{
+    display:block; margin:18px auto 0;
+    color:var(--ink-dim); font-size:13px; text-align:center;
+  }
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(90px + var(--safe-bottom));
+    transform:translateX(-50%);
+    background:var(--navy-950); color:#fff;
+    padding:10px 18px; border-radius:20px;
+    font-size:13px; opacity:0; pointer-events:none;
+    transition:opacity 0.25s ease;
+    z-index:60;
+  }
+  .toast.show{ opacity:1; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="top">
+    <div class="brand">
+      <span class="mark">CAPM</span>
+      <span class="sub">TRANSLATOR</span>
+    </div>
+    <h1 id="header-title">翻訳</h1>
+  </header>
+
+  <main>
+    <!-- ============ 翻訳画面 ============ -->
+    <section class="screen active" id="screen-translate">
+      <div class="card">
+        <h2>スクリーンショットを選択</h2>
+        <label class="btn btn-outline" for="file-input">画像を選ぶ</label>
+        <input type="file" id="file-input" accept="image/*">
+        <div class="preview-wrap" id="preview-wrap" style="display:none;">
+          <img id="preview-img" alt="選択した画像">
+        </div>
+
+        <div style="margin-top:12px;">
+          <button class="btn btn-primary" id="run-btn" disabled>翻訳する</button>
+        </div>
+
+        <div class="progress-line" id="progress-line" style="display:none;">
+          <span class="spinner"></span>
+          <span id="progress-text">処理中...</span>
+        </div>
+
+        <div class="error-box" id="error-box" style="display:none;"></div>
+
+        <details class="ocr-editor" id="ocr-editor" style="display:none;">
+          <summary>OCR結果を確認・修正する</summary>
+          <textarea id="ocr-text"></textarea>
+          <button class="btn btn-ghost btn-sm" id="retranslate-btn">この内容で再翻訳する</button>
+        </details>
+      </div>
+
+      <div id="result-area"></div>
+    </section>
+
+    <!-- ============ 履歴画面 ============ -->
+    <section class="screen" id="screen-history">
+      <div class="segmented" id="history-filter">
+        <button class="active" data-filter="all">すべて</button>
+        <button data-filter="favorite">お気に入り</button>
+        <button data-filter="incorrect">間違えた問題</button>
+      </div>
+      <div class="card" style="padding:4px 12px;">
+        <div id="history-list"></div>
+      </div>
+    </section>
+
+    <!-- ============ 設定画面 ============ -->
+    <section class="screen" id="screen-settings">
+      <div class="card">
+        <h2>APIキー</h2>
+        <div class="field-label">Google AI (Gemini) APIキー</div>
+        <input type="password" id="api-key-input" placeholder="AIzaSy...">
+        <div style="margin-top:10px;">
+          <button class="btn btn-primary btn-sm" id="save-key-btn">保存</button>
+        </div>
+        <p class="foot-note">
+          翻訳にはGemini API（<code>generativelanguage.googleapis.com</code>）をブラウザから直接呼び出します。
+          APIキーは <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> の「Get API key」から無料で取得できます。
+          キーは端末のブラウザ内（localStorage）にのみ保存されますが、Webページの性質上、開発者ツール等からは参照可能な状態になる点にご注意ください。
+          個人利用・限定共有を前提とした簡易実装です。通信はHTTPSで暗号化されます。
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>表示設定</h2>
+        <div class="field-label">初期表示モード</div>
+        <div class="segmented" id="default-mode-seg">
+          <button data-mode="english">英文のみ</button>
+          <button data-mode="japanese">日本語のみ</button>
+          <button data-mode="both" class="active">英日同時</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>CAPM用語集</h2>
+        <div id="glossary-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>プライバシー・API利用について</h2>
+        <p class="foot-note">
+          ・画像のOCR処理は端末（ブラウザ）内で行われ、画像そのものは外部送信されません。<br>
+          ・翻訳時に送信されるのはOCRで抽出した問題文・選択肢のテキストのみです。<br>
+          ・API利用料金・利用量は<a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio</a>のダッシュボードでご確認ください（Gemini APIは無料枠あり）。
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>ホーム画面への追加</h2>
+        <p class="foot-note">
+          GitHub Pagesで公開したURL（<code>https://ユーザー名.github.io/リポジトリ名/</code>）をSafariで開き、共有ボタン（□に↑）→「ホーム画面に追加」をタップすると、
+          アプリのようにアイコンから起動できます。オフラインでも基本画面が表示されるようキャッシュしています。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab-btn active" data-screen="translate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10" stroke-linecap="round"/></svg>
+      翻訳
+    </button>
+    <button class="tab-btn" data-screen="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      履歴
+    </button>
+    <button class="tab-btn" data-screen="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 000-3l1.9-1.4-2-3.4-2.2.7a7.4 7.4 0 00-2.6-1.5L14 2.5h-4l-.5 2.4a7.4 7.4 0 00-2.6 1.5l-2.2-.7-2 3.4L4.6 10.5a7.6 7.6 0 000 3L2.7 14.9l2 3.4 2.2-.7c.8.65 1.65 1.15 2.6 1.5l.5 2.4h4l.5-2.4a7.4 7.4 0 002.6-1.5l2.2.7 2-3.4-1.9-1.4z" stroke-linejoin="round"/></svg>
+      設定
+    </button>
+  </nav>
+</div>
+
+<div class="modal-backdrop" id="term-modal">
+  <div class="modal-sheet">
+    <h3 id="term-en"></h3>
+    <div class="jp" id="term-jp"></div>
+    <div class="note" id="term-note"></div>
+    <button class="modal-close" id="term-close">閉じる</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ==================================================================
+     1. CAPM 用語集
+  =================================================================== */
+  const GLOSSARY = [
+    {en:"Stakeholder", jp:"ステークホルダー", note:"プロジェクトに利害関係を持つ人・組織"},
+    {en:"Risk", jp:"リスク", note:"発生が不確実な事象で、プラス/マイナスの影響を与えるもの"},
+    {en:"Issue", jp:"課題", note:"既に発生している対応すべき事項"},
+    {en:"Deliverable", jp:"成果物", note:"プロジェクトで作成される検証可能な成果"},
+    {en:"Project Charter", jp:"プロジェクト憲章", note:"プロジェクトの正式な認可文書"},
+    {en:"WBS", jp:"WBS（作業分解構成図）", note:"Work Breakdown Structure"},
+    {en:"Change Request", jp:"変更要求", note:"スコープや計画の変更を求める要求"},
+    {en:"Scope", jp:"スコープ", note:"プロジェクト/プロダクトの範囲"},
+    {en:"Baseline", jp:"ベースライン", note:"承認された基準となる計画"},
+    {en:"Sponsor", jp:"スポンサー", note:"プロジェクトに資源・権限を与える人"},
+    {en:"Milestone", jp:"マイルストーン", note:"重要な達成点"},
+    {en:"Critical Path", jp:"クリティカルパス", note:"最長の作業経路"},
+    {en:"Lessons Learned", jp:"教訓", note:"得られた学び"},
+    {en:"Procurement", jp:"調達", note:"外部からの物品・サービスの取得"},
+    {en:"Quality Assurance", jp:"品質保証", note:"QA"},
+    {en:"Quality Control", jp:"品質管理", note:"QC"},
+    {en:"Earned Value", jp:"アーンドバリュー", note:"EV"},
+    {en:"Contingency Reserve", jp:"コンティンジェンシー予備", note:"既知のリスクに備える予備"},
+    {en:"Management Reserve", jp:"マネジメント予備", note:"未知のリスクに備える予備"},
+    {en:"RACI", jp:"RACI（責任分担表）", note:"Responsible/Accountable/Consulted/Informed"},
+  ];
+  const glossaryPromptText = GLOSSARY.map(t => `- ${t.en} → ${t.jp}`).join("\n");
+  function lookupTerm(word){
+    const cleaned = word.replace(/^[^\wA-Za-z]+|[^\wA-Za-z]+$/g, "").toLowerCase();
+    return GLOSSARY.find(t => t.en.toLowerCase() === cleaned) || null;
+  }
+
+  /* ==================================================================
+     2. 状態管理・永続化 (localStorage)
+  =================================================================== */
+  const Store = {
+    getApiKey(){ return localStorage.getItem("capm_api_key") || ""; },
+    setApiKey(v){ localStorage.setItem("capm_api_key", v); },
+    getDefaultMode(){ return localStorage.getItem("capm_default_mode") || "both"; },
+    setDefaultMode(v){ localStorage.setItem("capm_default_mode", v); },
+    getHistory(){
+      try{ return JSON.parse(localStorage.getItem("capm_history") || "[]"); }
+      catch(e){ return []; }
+    },
+    saveHistory(arr){ localStorage.setItem("capm_history", JSON.stringify(arr)); },
+    addHistoryItem(item){
+      const arr = Store.getHistory();
+      arr.unshift(item);
+      Store.saveHistory(arr);
+    },
+    updateHistoryItem(id, patch){
+      const arr = Store.getHistory();
+      const idx = arr.findIndex(x => x.id === id);
+      if(idx >= 0){ Object.assign(arr[idx], patch); Store.saveHistory(arr); }
+    },
+    deleteHistoryItem(id){
+      Store.saveHistory(Store.getHistory().filter(x => x.id !== id));
+    }
+  };
+
+  let currentMode = Store.getDefaultMode();
+  let lastParsed = null;   // {question, choiceLabels[], choiceTexts[]}
+  let lastResult = null;   // {japaneseQuestion, japaneseChoices[]}
+  let currentImageDataUrl = null;
+
+  function uid(){ return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8); }
+  function escapeHtml(s){
+    return (s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function showToast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(()=>t.classList.remove("show"), 1800);
+  }
+
+  /* ==================================================================
+     3. OCR (Tesseract.js)
+  =================================================================== */
+  async function recognizeText(imageDataUrl, onProgress){
+    if(typeof Tesseract === "undefined"){
+      throw new Error("OCRライブラリの読み込みに失敗しました。オンライン状態で一度読み込んでから再度お試しください。");
+    }
+    const result = await Tesseract.recognize(imageDataUrl, "eng", {
+      logger: m => {
+        if(onProgress && m.status === "recognizing text"){
+          onProgress(Math.round((m.progress || 0) * 100));
+        }
+      }
+    });
+    const text = (result && result.data && result.data.text) ? result.data.text.trim() : "";
+    if(!text){ throw new Error("画像から文字を認識できませんでした。"); }
+    return text;
+  }
+
+  /* ==================================================================
+     4. 問題文パーサー（英文 → 問題文 + 選択肢）
+  =================================================================== */
+  function parseQuestion(rawText){
+    const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+    const choiceRe = /^([A-Da-d]|[1-4])[\.\)]\s*(.+)$/;
+    const questionLines = [];
+    const labels = [];
+    const texts = [];
+    let inChoices = false;
+
+    for(const line of lines){
+      const m = line.match(choiceRe);
+      if(m){
+        inChoices = true;
+        labels.push(m[1].toUpperCase());
+        texts.push(m[2]);
+      } else if(!inChoices){
+        questionLines.push(line);
+      } else if(texts.length){
+        texts[texts.length - 1] += " " + line;
+      }
+    }
+    if(texts.length === 0){
+      return { question: lines.join(" "), choiceLabels: [], choiceTexts: [] };
+    }
+    return { question: questionLines.join(" "), choiceLabels: labels, choiceTexts: texts };
+  }
+
+  /* ==================================================================
+     5. 翻訳 (Gemini API を直接呼び出し)
+  =================================================================== */
+  // 使用モデル。無料枠あり・日本語/専門用語の指示追従が安定しているモデルを既定にしています。
+  // 必要に応じて "gemini-3.6-pro" 等、他のGeminiモデルにも変更可能です。
+  const GEMINI_MODEL = "gemini-3.6-flash";
+
+  async function translateQuestion(question, choices){
+    const apiKey = Store.getApiKey();
+    if(!apiKey){
+      throw new Error("APIキーが設定されていません。設定タブから入力してください。");
+    }
+
+    const choicesText = choices.map((c, i) => `${i+1}. ${c}`).join("\n");
+
+    const systemPrompt = `あなたはCAPM(Certified Associate in Project Management)試験の問題を専門に翻訳する翻訳者です。
+以下のルールを厳守してください。
+
+【最優先事項】
+・英文の意味を変えないこと。意訳しすぎないこと。
+・CAPM/PMIの試験問題として自然な日本語にすること（単語単位ではなく文全体の意味で訳す）。
+・「最初に何をすべきか」「最も適切な対応は何か」などの試験特有の言い回しは自然な日本語にする。
+・選択肢は問題文との関係を考慮して訳す。
+
+【専門用語の統一】
+以下の対応表がある用語は必ずこの訳語を使用し、文中で表記を統一すること。
+${glossaryPromptText}
+
+【出力形式】
+必ず以下のJSONスキーマに一致するJSONのみを出力してください。
+{"japaneseQuestion": "問題文の日本語訳", "japaneseChoices": ["選択肢1の日本語訳", "選択肢2の日本語訳"]}
+japaneseChoices の配列の順序は入力された選択肢の順序と必ず一致させてください。`;
+
+    const userPrompt = `問題文:\n${question}\n\n選択肢:\n${choicesText}`;
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify({
+        systemInstruction: { role: "system", parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              japaneseQuestion: { type: "STRING" },
+              japaneseChoices: { type: "ARRAY", items: { type: "STRING" } }
+            },
+            required: ["japaneseQuestion", "japaneseChoices"]
+          }
+        }
+      })
+    });
+
+    if(!res.ok){
+      const bodyText = await res.text().catch(()=> "");
+      throw new Error(`APIエラー (HTTP ${res.status}): ${bodyText.slice(0,200)}`);
+    }
+    const json = await res.json();
+    const candidate = (json.candidates || [])[0];
+    const text = candidate && candidate.content && candidate.content.parts
+      ? candidate.content.parts.map(p => p.text || "").join("").trim()
+      : "";
+
+    if(!text){
+      // safetyブロック等でcandidatesが空/欠落するケース
+      const reason = (candidate && candidate.finishReason) || (json.promptFeedback && json.promptFeedback.blockReason) || "不明";
+      throw new Error(`翻訳結果を取得できませんでした（reason: ${reason}）。`);
+    }
+
+    let parsed;
+    try{ parsed = JSON.parse(text); }
+    catch(e){ throw new Error("翻訳結果の解析に失敗しました。"); }
+
+    if(typeof parsed.japaneseQuestion !== "string" || !Array.isArray(parsed.japaneseChoices)){
+      throw new Error("翻訳結果の形式が不正です。");
+    }
+    return parsed;
+  }
+
+  /* ==================================================================
+     6. 画面: 翻訳タブ
+  =================================================================== */
+  const fileInput = document.getElementById("file-input");
+  const previewWrap = document.getElementById("preview-wrap");
+  const previewImg = document.getElementById("preview-img");
+  const runBtn = document.getElementById("run-btn");
+  const progressLine = document.getElementById("progress-line");
+  const progressText = document.getElementById("progress-text");
+  const errorBox = document.getElementById("error-box");
+  const ocrEditor = document.getElementById("ocr-editor");
+  const ocrText = document.getElementById("ocr-text");
+  const retranslateBtn = document.getElementById("retranslate-btn");
+  const resultArea = document.getElementById("result-area");
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      currentImageDataUrl = e.target.result;
+      previewImg.src = currentImageDataUrl;
+      previewWrap.style.display = "flex";
+      runBtn.disabled = false;
+      resultArea.innerHTML = "";
+      ocrEditor.style.display = "none";
+      errorBox.style.display = "none";
+    };
+    reader.readAsDataURL(file);
+  });
+
+  runBtn.addEventListener("click", () => runPipeline());
+  retranslateBtn.addEventListener("click", () => runTranslateStep(ocrText.value));
+
+  async function runPipeline(){
+    if(!currentImageDataUrl) return;
+    errorBox.style.display = "none";
+    resultArea.innerHTML = "";
+    runBtn.disabled = true;
+    progressLine.style.display = "flex";
+    progressText.textContent = "画像から英文を認識中... 0%";
+
+    try{
+      const text = await recognizeText(currentImageDataUrl, (pct) => {
+        progressText.textContent = `画像から英文を認識中... ${pct}%`;
+      });
+      ocrText.value = text;
+      ocrEditor.style.display = "block";
+      await runTranslateStep(text);
+    }catch(err){
+      showError(err.message || String(err));
+    }finally{
+      progressLine.style.display = "none";
+      runBtn.disabled = false;
+    }
+  }
+
+  async function runTranslateStep(rawText){
+    errorBox.style.display = "none";
+    progressLine.style.display = "flex";
+    progressText.textContent = "CAPM特化AIで翻訳中...";
+    resultArea.innerHTML = "";
+    try{
+      const parsed = parseQuestion(rawText);
+      lastParsed = parsed;
+      const result = await translateQuestion(parsed.question, parsed.choiceTexts);
+      lastResult = result;
+      renderResult();
+    }catch(err){
+      showError(err.message || String(err));
+    }finally{
+      progressLine.style.display = "none";
+    }
+  }
+
+  function showError(msg){
+    errorBox.textContent = msg;
+    errorBox.style.display = "block";
+  }
+
+  function buildChoices(parsed, result){
+    const n = result.japaneseChoices.length;
+    const labels = parsed.choiceLabels.length ? parsed.choiceLabels : Array(n).fill("");
+    const texts = parsed.choiceTexts.length ? parsed.choiceTexts : Array(n).fill("");
+    return result.japaneseChoices.map((jp, i) => ({
+      label: labels[i] || "",
+      english: texts[i] || "",
+      japanese: jp
+    }));
+  }
+
+  function highlightEnglish(text){
+    return escapeHtml(text).split(" ").map(word => {
+      const term = lookupTerm(word);
+      if(term){
+        return `<span class="term" data-en="${escapeHtml(term.en)}">${word}</span>`;
+      }
+      return word;
+    }).join(" ");
+  }
+
+  function renderResult(){
+    if(!lastParsed || !lastResult) return;
+    const choices = buildChoices(lastParsed, lastResult);
+
+    const html = `
+      <div class="segmented" id="mode-seg">
+        <button data-mode="english" class="${currentMode==='english'?'active':''}">英文のみ</button>
+        <button data-mode="japanese" class="${currentMode==='japanese'?'active':''}">日本語のみ</button>
+        <button data-mode="both" class="${currentMode==='both'?'active':''}">英日同時</button>
+      </div>
+      <div class="card">
+        <div class="q-block" id="q-block"></div>
+      </div>
+      <div class="card">
+        <div id="choices-block"></div>
+      </div>
+      <div class="card">
+        <div class="field-label">メモ</div>
+        <textarea id="memo-input" placeholder="この問題についてのメモ"></textarea>
+      </div>
+      <div class="row-btns">
+        <button class="btn btn-outline" id="fav-btn">☆ お気に入り</button>
+        <button class="btn btn-primary" id="save-btn">履歴に保存</button>
+      </div>
+    `;
+    resultArea.innerHTML = html;
+
+    let isFavorite = false;
+    let saved = false;
+
+    document.getElementById("mode-seg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if(!btn) return;
+      currentMode = btn.dataset.mode;
+      renderResult();
+    });
+
+    renderQBlock(document.getElementById("q-block"), lastParsed.question, lastResult.japaneseQuestion, currentMode);
+    renderChoicesBlock(document.getElementById("choices-block"), choices, currentMode);
+
+    document.getElementById("fav-btn").addEventListener("click", (e) => {
+      isFavorite = !isFavorite;
+      e.target.textContent = isFavorite ? "★ お気に入り済み" : "☆ お気に入り";
+    });
+
+    document.getElementById("save-btn").addEventListener("click", (e) => {
+      if(saved) return;
+      const item = {
+        id: uid(),
+        englishQuestion: lastParsed.question,
+        japaneseQuestion: lastResult.japaneseQuestion,
+        choices: choices,
+        createdAt: new Date().toISOString(),
+        isFavorite: isFavorite,
+        isIncorrect: false,
+        memo: document.getElementById("memo-input").value
+      };
+      Store.addHistoryItem(item);
+      saved = true;
+      e.target.textContent = "保存しました";
+      e.target.disabled = true;
+      showToast("履歴に保存しました");
+    });
+
+    bindTermClicks(resultArea);
+  }
+
+  function renderQBlock(container, en, jp, mode){
+    let html = "";
+    if(mode !== "japanese"){
+      html += `<div class="q-en">${highlightEnglish(en)}</div>`;
+    }
+    if(mode === "both"){
+      html += `<div class="div"></div>`;
+    }
+    if(mode !== "english"){
+      html += `<div class="q-jp">${escapeHtml(jp)}</div>`;
+    }
+    container.innerHTML = html;
+  }
+
+  function renderChoicesBlock(container, choices, mode){
+    container.innerHTML = choices.map(c => `
+      <div class="choice">
+        ${c.label ? `<span class="label">${escapeHtml(c.label)}.</span>` : ""}
+        ${mode !== "japanese" ? `<div class="q-en" style="display:inline">${highlightEnglish(c.english)}</div>` : ""}
+        ${mode === "both" ? `<div style="height:4px"></div>` : ""}
+        ${mode !== "english" ? `<div class="q-jp" style="margin-top:2px;">${escapeHtml(c.japanese)}</div>` : ""}
+      </div>
+    `).join("");
+  }
+
+  /* ==================================================================
+     7. 用語タップ → モーダル表示
+  =================================================================== */
+  const termModal = document.getElementById("term-modal");
+  function bindTermClicks(root){
+    root.querySelectorAll(".term").forEach(el => {
+      el.addEventListener("click", () => {
+        const term = GLOSSARY.find(t => t.en === el.dataset.en);
+        if(!term) return;
+        document.getElementById("term-en").textContent = term.en;
+        document.getElementById("term-jp").textContent = term.jp;
+        document.getElementById("term-note").textContent = term.note;
+        termModal.classList.add("show");
+      });
+    });
+  }
+  document.getElementById("term-close").addEventListener("click", () => termModal.classList.remove("show"));
+  termModal.addEventListener("click", (e) => { if(e.target === termModal) termModal.classList.remove("show"); });
+
+  /* ==================================================================
+     8. 履歴タブ
+  =================================================================== */
+  const historyList = document.getElementById("history-list");
+  const historyFilterBar = document.getElementById("history-filter");
+  let historyFilter = "all";
+
+  historyFilterBar.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-filter]");
+    if(!btn) return;
+    historyFilter = btn.dataset.filter;
+    [...historyFilterBar.children].forEach(b => b.classList.toggle("active", b === btn));
+    renderHistory();
+  });
+
+  function renderHistory(){
+    let items = Store.getHistory();
+    if(historyFilter === "favorite") items = items.filter(i => i.isFavorite);
+    if(historyFilter === "incorrect") items = items.filter(i => i.isIncorrect);
+
+    if(items.length === 0){
+      historyList.innerHTML = `<div class="hist-empty">保存された問題はまだありません</div>`;
+      return;
+    }
+
+    historyList.innerHTML = items.map(item => `
+      <div class="hist-item" data-id="${item.id}">
+        <div class="meta">
+          ${item.isFavorite ? '<span class="icon-star">★</span>' : ''}
+          ${item.isIncorrect ? '<span class="icon-x">✕</span>' : ''}
+          <span>${new Date(item.createdAt).toLocaleDateString('ja-JP')}</span>
+        </div>
+        <div class="jp">${escapeHtml(item.japaneseQuestion).slice(0,80)}${item.japaneseQuestion.length>80?'…':''}</div>
+      </div>
+    `).join("");
+
+    historyList.querySelectorAll(".hist-item").forEach(el => {
+      el.addEventListener("click", () => openHistoryDetail(el.dataset.id));
+    });
+  }
+
+  function openHistoryDetail(id){
+    const items = Store.getHistory();
+    const item = items.find(i => i.id === id);
+    if(!item) return;
+
+    let detailMode = "both";
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "modal-backdrop show";
+    backdrop.innerHTML = `
+      <div class="modal-sheet">
+        <div class="segmented" id="detail-seg">
+          <button data-mode="english">英文のみ</button>
+          <button data-mode="japanese">日本語のみ</button>
+          <button data-mode="both" class="active">英日同時</button>
+        </div>
+        <div class="q-block" id="detail-q"></div>
+        <div class="div"></div>
+        <div id="detail-choices"></div>
+        <div style="margin-top:14px;">
+          <div class="field-label">メモ</div>
+          <textarea id="detail-memo">${escapeHtml(item.memo || "")}</textarea>
+        </div>
+        <div class="row-btns" style="margin-top:12px;">
+          <button class="btn btn-outline" id="detail-fav">${item.isFavorite ? "★ お気に入り済み" : "☆ お気に入り"}</button>
+          <button class="btn btn-outline" id="detail-incorrect">${item.isIncorrect ? "✕ 間違えた問題" : "間違えた問題にする"}</button>
+        </div>
+        <button class="btn btn-danger" id="detail-delete" style="margin-top:10px;">この問題を削除</button>
+        <div class="modal-close" id="detail-close">閉じる</div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    function draw(){
+      renderQBlock(backdrop.querySelector("#detail-q"), item.englishQuestion, item.japaneseQuestion, detailMode);
+      renderChoicesBlock(backdrop.querySelector("#detail-choices"), item.choices, detailMode);
+      bindTermClicks(backdrop);
+    }
+    draw();
+
+    backdrop.querySelector("#detail-seg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if(!btn) return;
+      detailMode = btn.dataset.mode;
+      [...backdrop.querySelector("#detail-seg").children].forEach(b => b.classList.toggle("active", b===btn));
+      draw();
+    });
+
+    backdrop.querySelector("#detail-memo").addEventListener("change", (e) => {
+      Store.updateHistoryItem(item.id, { memo: e.target.value });
+    });
+    backdrop.querySelector("#detail-fav").addEventListener("click", (e) => {
+      item.isFavorite = !item.isFavorite;
+      Store.updateHistoryItem(item.id, { isFavorite: item.isFavorite });
+      e.target.textContent = item.isFavorite ? "★ お気に入り済み" : "☆ お気に入り";
+    });
+    backdrop.querySelector("#detail-incorrect").addEventListener("click", (e) => {
+      item.isIncorrect = !item.isIncorrect;
+      Store.updateHistoryItem(item.id, { isIncorrect: item.isIncorrect });
+      e.target.textContent = item.isIncorrect ? "✕ 間違えた問題" : "間違えた問題にする";
+    });
+    backdrop.querySelector("#detail-delete").addEventListener("click", () => {
+      Store.deleteHistoryItem(item.id);
+      document.body.removeChild(backdrop);
+      renderHistory();
+      showToast("削除しました");
+    });
+    backdrop.querySelector("#detail-close").addEventListener("click", () => {
+      document.body.removeChild(backdrop);
+      renderHistory();
+    });
+    backdrop.addEventListener("click", (e) => {
+      if(e.target === backdrop){ document.body.removeChild(backdrop); renderHistory(); }
+    });
+  }
+
+  /* ==================================================================
+     9. 設定タブ
+  =================================================================== */
+  const apiKeyInput = document.getElementById("api-key-input");
+  const saveKeyBtn = document.getElementById("save-key-btn");
+  const defaultModeSeg = document.getElementById("default-mode-seg");
+  const glossaryListEl = document.getElementById("glossary-list");
+
+  apiKeyInput.value = Store.getApiKey();
+  saveKeyBtn.addEventListener("click", () => {
+    Store.setApiKey(apiKeyInput.value.trim());
+    showToast("APIキーを保存しました");
+  });
+
+  [...defaultModeSeg.children].forEach(b => {
+    if(b.dataset.mode === Store.getDefaultMode()) b.classList.add("active");
+    b.addEventListener("click", () => {
+      [...defaultModeSeg.children].forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      Store.setDefaultMode(b.dataset.mode);
+      currentMode = b.dataset.mode;
+    });
+  });
+
+  glossaryListEl.innerHTML = GLOSSARY.map(t => `
+    <div class="glossary-row">
+      <span class="en">${escapeHtml(t.en)}</span><span class="jp">${escapeHtml(t.jp)}</span>
+      <div class="note">${escapeHtml(t.note)}</div>
+    </div>
+  `).join("");
+
+  /* ==================================================================
+     10. タブ切り替え
+  =================================================================== */
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const screens = {
+    translate: document.getElementById("screen-translate"),
+    history: document.getElementById("screen-history"),
+    settings: document.getElementById("screen-settings")
+  };
+  const titles = { translate: "翻訳", history: "翻訳履歴", settings: "設定" };
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      tabBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      Object.values(screens).forEach(s => s.classList.remove("active"));
+      const key = btn.dataset.screen;
+      screens[key].classList.add("active");
+      document.getElementById("header-title").textContent = titles[key];
+      if(key === "history") renderHistory();
+    });
+  });
+
+  /* ==================================================================
+     11. PWA化: マニフェスト & Service Worker & アイコンを
+         すべてこの1ファイル内から動的生成する
+  =================================================================== */
+
+  // --- 11-1. アイコンをCanvasで生成 (外部画像ファイル不要) ---
+  function generateIconDataUrl(size){
+    const canvas = document.createElement("canvas");
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    // 背景
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, "#16213E");
+    grad.addColorStop(1, "#0E1730");
+    ctx.fillStyle = grad;
+    roundRect(ctx, 0, 0, size, size, size*0.22);
+    ctx.fill();
+    // アクセントの下線
+    ctx.fillStyle = "#D9A441";
+    ctx.fillRect(size*0.18, size*0.66, size*0.64, size*0.045);
+    // "CAPM" テキスト
+    ctx.fillStyle = "#F5F3EE";
+    ctx.font = `700 ${size*0.30}px Georgia, serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("CAPM", size/2, size*0.44);
+    return canvas.toDataURL("image/png");
+  }
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.arcTo(x+w, y, x+w, y+h, r);
+    ctx.arcTo(x+w, y+h, x, y+h, r);
+    ctx.arcTo(x, y+h, x, y, r);
+    ctx.arcTo(x, y, x+w, y, r);
+    ctx.closePath();
+  }
+
+  const icon192 = generateIconDataUrl(192);
+  const icon512 = generateIconDataUrl(512);
+  const icon180 = generateIconDataUrl(180); // apple-touch-icon 用
+
+  // apple-touch-icon をhead に追加
+  const touchIconLink = document.createElement("link");
+  touchIconLink.rel = "apple-touch-icon";
+  touchIconLink.href = icon180;
+  document.head.appendChild(touchIconLink);
+
+  // --- 11-2. manifest.json を Blob で生成してリンク ---
+  const manifest = {
+    name: "CAPM翻訳アプリ",
+    short_name: "CAPM翻訳",
+    description: "CAPM問題集のスクリーンショットをOCR＋AI翻訳する学習アプリ",
+    start_url: "./",
+    scope: "./",
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#F5F3EE",
+    theme_color: "#16213E",
+    lang: "ja",
+    icons: [
+      { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+      { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+    ]
+  };
+  const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+  const manifestUrl = URL.createObjectURL(manifestBlob);
+  const manifestLink = document.createElement("link");
+  manifestLink.rel = "manifest";
+  manifestLink.href = manifestUrl;
+  document.head.appendChild(manifestLink);
+
+  // --- 11-3. Service Worker を Blob 経由で生成・登録 ---
+  //   ※ このページ自身 (location.href) をキャッシュし、オフライン時に
+  //     アプリの画面だけは開けるようにする簡易キャッシュ戦略。
+  //   ※ HTTPS (または localhost) での配信が必須です。file:// では
+  //     Service Workerは登録できないため、GitHub Pages 等の
+  //     静的ホスティングに置いてご利用ください。
+  const SW_SOURCE = `
+    const CACHE_NAME = "capm-translator-v1";
+    const APP_URL = self.registration.scope;
+
+    self.addEventListener("install", (event) => {
+      self.skipWaiting();
+      event.waitUntil(
+        caches.open(CACHE_NAME).then((cache) => cache.add(APP_URL))
+      );
+    });
+
+    self.addEventListener("activate", (event) => {
+      event.waitUntil(
+        caches.keys().then((keys) =>
+          Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        )
+      );
+      self.clients.claim();
+    });
+
+    self.addEventListener("fetch", (event) => {
+      const req = event.request;
+      if (req.method !== "GET") return;
+
+      // 同一オリジンのナビゲーション（アプリ本体）はキャッシュ優先＋バックグラウンド更新
+      if (req.mode === "navigate") {
+        event.respondWith(
+          fetch(req).then((res) => {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(APP_URL, copy));
+            return res;
+          }).catch(() => caches.match(APP_URL))
+        );
+        return;
+      }
+
+      // その他の同一オリジンリクエストはキャッシュ優先
+      if (req.url.startsWith(self.location.origin)) {
+        event.respondWith(
+          caches.match(req).then((cached) => cached || fetch(req))
+        );
+      }
+      // 外部CDN(Tesseract.js等)やAPI呼び出しはネットワークにそのまま委譲
+    });
+  `;
+  const swBlob = new Blob([SW_SOURCE], { type: "text/javascript" });
+  const swUrl = URL.createObjectURL(swBlob);
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register(swUrl).catch((err) => {
+        console.warn("Service Worker登録に失敗しました（HTTPS配信でない場合は正常です）:", err);
+      });
+    });
+  }
+
+})();
+</script>
+
+<!-- OCR用ライブラリ（初回オンライン時にService Workerがキャッシュします） -->
+<script src="https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"></script>
+</body>
+</html>
